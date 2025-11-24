@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TA Kalkulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-900">
+
+<div class="min-h-screen w-full flex justify-center items-center p-4">
+
+    <div class="bg-white shadow-2xl p-6 md:p-8 rounded-2xl w-full max-w-sm md:max-w-2xl lg:max-w-4xl">
+        <h2 class="text-2xl md:text-4xl font-bold text-center mb-4 md:mb-6">TA Kalkulator</h2>
+
+        <div id="expression" class="w-full bg-gray-700 text-white text-right p-3 md:p-4 rounded-t-lg text-lg md:text-2xl overflow-x-auto min-h-[3rem] md:min-h-[4rem]">
+            &nbsp;
+        </div>
+
+        <div id="display" class="w-full bg-gray-900 text-white text-right p-5 md:p-8 rounded-b-lg text-4xl md:text-6xl overflow-x-auto">
+            0
+        </div>
+
+        <div class="grid grid-cols-4 gap-2 md:gap-4 mt-4 md:mt-6">
+            <button class="btn hover:bg-gray-300 text-lg md:text-2xl" onclick="memoryClear()">MC</button>
+            <button class="btn hover:bg-gray-300 text-lg md:text-2xl" onclick="memoryRecall()">MR</button>
+            <button class="btn hover:bg-gray-300 text-lg md:text-2xl" onclick="memoryAdd()">M+</button>
+            <button class="btn hover:bg-gray-300 text-lg md:text-2xl" onclick="memorySubtract()">M-</button>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2 md:gap-4 mt-4 md:mt-6 text-xl md:text-3xl">
+            <button class="btn bg-red-400 hover:bg-red-300" onclick="clearEntry()">CE</button>
+            <button class="btn bg-red-500 hover:bg-red-400" onclick="clearAll()">C</button>
+            <button class="btn bg-yellow-400 hover:bg-yellow-300" onclick="deleteLastChar()">DEL</button>
+            <button class="btn bg-orange-500 hover:bg-orange-400" onclick="inputOperator('/')">÷</button>
+
+            <button class="btn hover:bg-gray-300" onclick="inputNumber(7)">7</button>
+            <button class="btn hover:bg-gray-300" onclick="inputNumber(8)">8</button>
+            <button class="btn hover:bg-gray-300" onclick="inputNumber(9)">9</button>
+            <button class="btn bg-orange-500 hover:bg-orange-400" onclick="inputOperator('*')">×</button>
+
+            <button class="btn hover:bg-gray-300" onclick="inputNumber(4)">4</button>
+            <button class="btn hover:bg-gray-300" onclick="inputNumber(5)">5</button>
+            <button class="btn hover:bg-gray-300" onclick="inputNumber(6)">6</button>
+            <button class="btn bg-orange-500 hover:bg-orange-400" onclick="inputOperator('-')">−</button>
+
+            <button class="btn hover:bg-gray-300" onclick="inputNumber(1)">1</button>
+            <button class="btn hover:bg-gray-300" onclick="inputNumber(2)">2</button>
+            <button class="btn hover:bg-gray-300" onclick="inputNumber(3)">3</button>
+            <button class="btn bg-orange-500 hover:bg-orange-400" onclick="inputOperator('+')">+</button>
+
+            <button class="btn hover:bg-gray-300" onclick="inputOperator('%')">%</button>
+            <button class="btn hover:bg-gray-300" onclick="inputNumber(0)">0</button>
+            <button class="btn hover:bg-gray-300" onclick="inputDecimal()">.</button>
+            <button class="btn bg-green-500 hover:bg-green-400" onclick="calculate()">=</button>
+        </div>
+
+        <h3 class="mt-6 md:mt-8 font-semibold text-xl md:text-2xl">History (5 terbaru):</h3>
+        <ul id="history" class="text-base md:text-xl bg-gray-100 p-4 md:p-6 rounded-lg space-y-2 h-32 md:h-48 overflow-y-auto"></ul>
+    </div>
+</div>
+
+<script>
+    let display = document.getElementById("display");
+    let expressionDisplay = document.getElementById("expression");
+    let historyList = document.getElementById("history");
+
+    let current = "0";
+    let expression = [];
+    let memory = 0;
+    let history = [];
+    let justCalculated = false;
+
+    function updateDisplay(value) {
+        display.textContent = value;
+    }
+
+    function updateExpression() {
+        let expStr = expression.join(" ");
+        if (current !== "") {
+            expStr += (expStr ? " " : "") + current;
+        }
+        expressionDisplay.textContent = expStr || " ";
+    }
+
+    function inputNumber(num) {
+        if (justCalculated) {
+            clearAll();
+            justCalculated = false;
+        }
+        
+        if (current === "0" && num !== 0) {
+            current = num.toString();
+        } else {
+            current += num;
+        }
+        updateDisplay(current);
+        updateExpression();
+    }
+
+    function inputDecimal() {
+        if (justCalculated) {
+            clearAll();
+            justCalculated = false;
+        }
+        
+        if (!current.includes(".")) {
+            if (current === "" || current === "0") {
+                current = "0.";
+            } else {
+                current += ".";
+            }
+            updateDisplay(current);
+            updateExpression();
+        }
+    }
+
+    function inputOperator(op) {
+        if (justCalculated) {
+            justCalculated = false;
+        }
+        
+        if (current !== "") {
+            expression.push(current);
+            current = "";
+        }
+        
+        if (expression.length > 0) {
+            if (["+", "-", "*", "/", "%"].includes(expression[expression.length - 1])) {
+                expression[expression.length - 1] = op;
+            } else {
+                expression.push(op);
+            }
+        } else if (op === "-") {
+            current = "-";
+        }
+        
+        updateDisplay(current || "0");
+        updateExpression();
+    }
+
+    function clearEntry() {
+        current = "0";
+        updateDisplay("0");
+        updateExpression();
+    }
+
+    function clearAll() {
+        current = "0";
+        expression = [];
+        updateDisplay("0");
+        updateExpression();
+        justCalculated = false;
+    }
+
+    function deleteLastChar() {
+        if (justCalculated) {
+            justCalculated = false;
+        }
+        
+        if (current !== "" && current !== "0") {
+            current = current.slice(0, -1);
+            if (current === "" || current === "-") {
+                current = "0";
+            }
+            updateDisplay(current);
+            updateExpression();
+        } 
+  
+        else if (expression.length > 0) {
+            let lastItem = expression.pop();
+            
+            if (["+", "-", "*", "/", "%"].includes(lastItem)) {
+                updateDisplay(current || "0");
+            } 
+
+            else {
+                current = lastItem;
+                updateDisplay(current);
+            }
+            updateExpression();
+        }
+    }
+
+    function calculate() {
+        if (current !== "") {
+            expression.push(current);
+        }
+        
+        if (expression.length === 0) return;
+        
+        try {
+            let originalExpression = expression.join(" ");
+            let result = evaluateExpression([...expression]);
+            
+            addHistory(`${originalExpression} = ${result}`);
+            
+            current = result.toString();
+            expression = [];
+            updateDisplay(current);
+            updateExpression();
+            justCalculated = true;
+            
+        } catch (e) {
+            updateDisplay("Error");
+            expression = [];
+            current = "0";
+            setTimeout(() => {
+                updateDisplay("0");
+                updateExpression();
+            }, 1500);
+        }
+    }
+
+    function evaluateExpression(expr) {
+        let tokens = expr.map((item, index) => {
+            if (index % 2 === 0) {
+                return parseFloat(item);
+            }
+            return item;
+        });
+        
+        let i = 1;
+        while (i < tokens.length) {
+            let operator = tokens[i];
+            
+            if (operator === "*" || operator === "/" || operator === "%") {
+                let left = tokens[i - 1];
+                let right = tokens[i + 1];
+                let result;
+                
+                if (operator === "*") {
+                    result = left * right;
+                } else if (operator === "/") {
+                    if (right === 0) throw new Error("Division by zero");
+                    result = left / right;
+                } else if (operator === "%") {
+                    result = left % right;
+                }
+                
+                tokens.splice(i - 1, 3, result);
+            } else {
+                i += 2;
+            }
+        }
+        
+        i = 1;
+        while (i < tokens.length) {
+            let operator = tokens[i];
+            let left = tokens[i - 1];
+            let right = tokens[i + 1];
+            let result;
+            
+            if (operator === "+") {
+                result = left + right;
+            } else if (operator === "-") {
+                result = left - right;
+            }
+            
+            tokens.splice(i - 1, 3, result);
+        }
+        
+        return Math.round(tokens[0] * 100000000) / 100000000;
+    }
+
+    function addHistory(item) {
+        history.unshift(item);
+        if (history.length > 5) history.pop();
+        historyList.innerHTML = history.map(h => `<li>${h}</li>`).join("");
+    }
+
+    function memoryAdd() { 
+        memory += parseFloat(current || 0); 
+    }
+    
+    function memorySubtract() { 
+        memory -= parseFloat(current || 0); 
+    }
+    
+    function memoryRecall() { 
+        current = memory.toString();
+        updateDisplay(current);
+        updateExpression();
+    }
+    
+    function memoryClear() { 
+        memory = 0; 
+    }
+
+    document.addEventListener("keydown", (e) => {
+        if (!isNaN(e.key) && e.key !== " ") inputNumber(e.key);
+        if (["+", "-", "*", "/"].includes(e.key)) inputOperator(e.key);
+        if (e.key === "Enter") calculate();
+        if (e.key === "Escape") clearAll();
+        if (e.key === "Backspace") deleteLastChar(); 
+        if (e.key === "Delete") deleteLastChar(); 
+        if (e.key === ".") inputDecimal();
+        if (e.key === "%") inputOperator("%");
+    });
+</script>
+
+
+</body>
+</html>
